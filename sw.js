@@ -1,7 +1,7 @@
 /* Offline support. The app's own files are cached on install, so the app opens instantly and works
    without signal. deploy.ps1 stamps VERSION on every deploy; a new VERSION downloads the new files
    in the background and switches over when the app is next on its home screen. */
-const VERSION = "0ab1a20c82b7";
+const VERSION = "f7ab353c5db0";
 const CACHE = "azulejo-" + VERSION;
 const CORE = ["./", "index.html", "manifest.webmanifest", "data/data.js", "js/common.js", "js/repaso.js", "js/sudoku.js",
   "js/grupos.js", "js/verbos.js", "js/crucigrama.js", "js/prueba.js", "js/home.js", "icons/icon-192.png", "icons/apple-touch-icon.png"];

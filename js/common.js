@@ -222,12 +222,18 @@
     App.stopSpeaking();
     const a = new Audio(src);
     clip = a;
-    let started = false;
+    let started = false, done = false, t1, t2;
+    const finish = (ok) => { if (done) return; done = true; clearTimeout(t1); clearTimeout(t2); resolve(ok); };
     a.onplaying = () => { started = true; };
-    a.onended = () => resolve(true);
-    a.onerror = () => resolve(false);
-    a.onpause = () => { if (!a.ended) resolve(started); };
-    a.play().catch(() => resolve(false));
+    a.onloadedmetadata = () => { // never wait longer than the clip plus a margin (stalled network etc.)
+      if (isFinite(a.duration)) { clearTimeout(t2); t2 = setTimeout(() => finish(started), (a.duration + 8) * 1000); }
+    };
+    a.onended = () => finish(true);
+    a.onerror = () => finish(false);
+    a.onpause = () => { if (!a.ended) finish(started); };
+    t1 = setTimeout(() => { if (!started) { try { a.pause(); } catch (e) { /* ignore */ } finish(false); } }, 10000);
+    t2 = setTimeout(() => finish(started), 120000);
+    a.play().catch(() => finish(false));
   });
   App.stopSpeaking = () => {
     speakRun++;
@@ -292,7 +298,8 @@
   };
   window.addEventListener("hashchange", () => App.route());
   App.start = () => {
-    document.getElementById("backBtn").addEventListener("click", () => App.go("home"));
+    // Back goes to the screen this one belongs to (a game -> Games), otherwise home.
+    document.getElementById("backBtn").addEventListener("click", () => App.go((current && current.parent) || "home"));
     App.route();
     registerSW();
   };

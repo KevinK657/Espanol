@@ -213,11 +213,11 @@
     });
   }
   /** Stratified estimate, same as progress/progress.py vocab. scores: [[correct, asked] per band]. */
-  function vocabEstimate(scores) {
+  function vocabEstimate(scores, t = T) {
     let est = 0, v = 0;
     const total = Math.max(...A.D.words.map((w) => w[6]));
     scores.forEach(([k, n], bi) => {
-      const b = T.vocab.bands[bi] || { lo: 1, hi: n };
+      const b = t.vocab.bands[bi] || { lo: 1, hi: n };
       const N = b.hi - b.lo + 1;
       const p = k / n, pa = (k + 0.5) / (n + 1);
       est += N * p;
@@ -226,6 +226,25 @@
     const sd = Math.sqrt(v);
     return { est, lo: Math.max(0, est - 1.96 * sd), hi: Math.min(total, est + 1.96 * sd) };
   }
+
+  /** Latest vocabulary estimate and speaking score on this device, for the home dashboard.
+      Falls back to the placement vocabulary already logged in the test data. */
+  A.latestResults = () => {
+    const ex = A.S.stats.exams || {};
+    const byNew = tests();
+    let vocab = null, speaking = null;
+    for (const t of byNew) {
+      const r = ex[t.id];
+      if (!vocab && r && r.parts.vocab && r.parts.vocab.done) vocab = { est: vocabEstimate(r.parts.vocab.scores, t).est, title: t.title };
+      if (!speaking && r && r.parts.speaking && r.parts.speaking.done && r.parts.speaking.mean) speaking = { mean: r.parts.speaking.mean, title: t.title };
+    }
+    if (!vocab) {
+      const t = byNew.find((x) => x.vocab && x.vocab.logged);
+      if (t) vocab = { est: vocabEstimate(t.vocab.logged.map((k, i) => [k, t.vocab.bands[i].words.length]), t).est, title: t.title };
+    }
+    const titles = [...new Set([vocab && vocab.title, speaking && speaking.title].filter(Boolean))];
+    return { vocab, speaking, from: titles.length === 1 ? `your ${titles[0].replace(/ test$/i, "")} test` : "your latest tests" };
+  };
 
   // ------------------------------------------------------------ 2. grammar
   const gItems = () => T.grammar.sections.flatMap((s) => s.items);
